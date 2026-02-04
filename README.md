@@ -13,8 +13,7 @@ This branch is currently being ported to wxWidgets and CMake so it can be built 
 
 ## Dependencies
 * [wxWidgets 3.2](https://www.wxwidgets.org/)
-* [fmt 11.0.2](https://fmt.dev/11.0/)
-* [sigslot 1.2.2](https://github.com/palacaze/sigslot)
+* [fmt 12.1.0](https://fmt.dev/)
 
 ## Ubuntu
 You need to make sure you have wxWidgets installed with the development libraries:
@@ -22,17 +21,17 @@ You need to make sure you have wxWidgets installed with the development librarie
 sudo apt install -y libwxgtk3.2-dev
 ```
 
-fmt and sigslot will get downloaded and built by cmake as part of the build process.
+fmt will get downloaded and built by cmake as part of the build process.
 
 You can then build once that is installed:
 ```bash
 mkdir build
 cd build
-cmake ../kowalski/CMakeFiles.txt
+cmake ../kowalski
 cmake --build
 ```
 
-# Windows
+## Windows
 For Windows it is easist to just open the folder with the Visual Studio 2022 IDE and let it run CMake for you.
 
 wxWidgets and other dependencies will be downloaded and compiled as part of the build.
