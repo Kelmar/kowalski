@@ -28,6 +28,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Global.h"
 #include "MainFrm.h"
 #include "Splash.h"
+
+#include "consts.h"
 #include "encodings.h"
 
 #include "Options.h"

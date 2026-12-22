@@ -45,7 +45,7 @@ bool CRawBin::read(BinaryArchive &ar, LoadCodeState *state)
     // TODO: Remove direct reference to simulator controller
     auto config = wxGetApp().simulatorController().GetConfig();
 
-    size_t maxSize = config.Processor == ProcessorType::WDC65816 ? 0x0100'0000 : 0x0001'0000;
+    size_t maxSize = config.Processor == ProcessorType::WDC65816 ? SIZE_24M : SIZE_64K;
 
     size_t sz = std::min(ar.size(), maxSize);
     std::vector<uint8_t> data(sz);
@@ -59,14 +59,14 @@ bool CRawBin::read(BinaryArchive &ar, LoadCodeState *state)
         throw FileError(FileError::ErrorCode::SysError);
     }
 
-    if (sz <= 0x0001'0000)
+    if (sz <= SIZE_64K)
     {
         /*
          * We're making an assumption here that we're loading some sort of ROM with a start vector in it.
          * 
          * In which case we're going to load it into the upper part of the 64K address space.
          */
-        state->LoadAddress = 0x0001'0000 - sz;
+        state->LoadAddress = SIZE_64K - sz;
 
         // Try reading start address from the reset vector.
         state->StartAddress = span[sz - 3] << 8 | span[sz - 4];
@@ -93,7 +93,7 @@ bool CRawBin::write(BinaryArchive &ar, LoadCodeState *state)
     // TODO: Remove direct reference to simulator controller
     auto config = wxGetApp().simulatorController().GetConfig();
 
-    size_t sz = config.Processor == ProcessorType::WDC65816 ? 0x00FFFFFF : 0x0000FFFF;
+    size_t sz = config.Processor == ProcessorType::WDC65816 ? SIZE_24M : SIZE_64K;
 
     ar.write(state->Memory->GetSpan(0, sz));
 

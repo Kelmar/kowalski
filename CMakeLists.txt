@@ -113,7 +113,7 @@ add_subdirectory(HexEdit)
 file (GLOB_RECURSE SRCS src/*.cpp)
 file (GLOB_RECURSE HDRS include/*.h)
 
-add_executable(6502 ${execType} README.md ${SRCS} ${HDRS})
+add_executable(6502 ${execType} README.md ${SRCS} ${HDRS} "include/consts.h")
 
 add_dependencies(6502 core HexEdit)
 
