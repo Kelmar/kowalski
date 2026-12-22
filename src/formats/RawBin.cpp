@@ -45,7 +45,7 @@ bool CRawBin::read(BinaryArchive &ar, LoadCodeState *state)
     // TODO: Remove direct reference to simulator controller
     auto config = wxGetApp().simulatorController().GetConfig();
 
-    size_t maxSize = config.Processor == ProcessorType::WDC65816 ? 0x00FF'FFFF : 0x0000'FFFF;
+    size_t maxSize = config.Processor == ProcessorType::WDC65816 ? 0x0100'0000 : 0x0001'0000;
 
     size_t sz = std::min(ar.size(), maxSize);
     std::vector<uint8_t> data(sz);
@@ -59,14 +59,14 @@ bool CRawBin::read(BinaryArchive &ar, LoadCodeState *state)
         throw FileError(FileError::ErrorCode::SysError);
     }
 
-    if (sz <= 0xFFFF)
+    if (sz <= 0x0001'0000)
     {
         /*
          * We're making an assumption here that we're loading some sort of ROM with a start vector in it.
          * 
          * In which case we're going to load it into the upper part of the 64K address space.
          */
-        state->LoadAddress = 0x10000 - sz;
+        state->LoadAddress = 0x0001'0000 - sz;
 
         // Try reading start address from the reset vector.
         state->StartAddress = span[sz - 3] << 8 | span[sz - 4];
