@@ -86,6 +86,18 @@ std::string CDeasm::DeasmInstr(CAsm::DeasmFmt flags, sim_addr_t &ptr)
             // LDY instruction in 16-bit mode
             mode = CAsm::A_IMM2;
         }
+        else if (cmd == 0x02) // COP        *** Fix 1.4.1.0
+        {
+            mode = CAsm::A_IMM;
+        }
+        else if (cmd == 0xC2) // REP
+        {
+            mode = CAsm::A_IMM;
+        }
+        else if (cmd == 0xE2) // SEP
+        {
+            mode = CAsm::A_IMM;
+        }
         else if (mode == CAsm::A_IMM && !ctx.mem16)
         {
             // 16-bit immediate mode.

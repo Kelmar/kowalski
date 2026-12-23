@@ -925,7 +925,13 @@ CAsm6502::Stat CAsm6502::assemble_line() // Line interpretation
                 }
                 CIdent macro;
 
-                if (!macro_name.lookup(label, _Out_ macro)) // if the label is not in the array
+                std::string tmp;
+                const std::string &ident = case_insensitive ? tmp : label;
+
+                if (case_insensitive)
+                    tmp = str::toLower(label);
+
+                if (!macro_name.lookup(ident, _Out_ macro)) // if the label is not in the array
                     return ERR_UNKNOWN_INSTR;
 
                 ASSERT((macros.size() > static_cast<std::size_t>(macro.val)) && (macro.val >= 0));
