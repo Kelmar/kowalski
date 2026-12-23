@@ -128,6 +128,12 @@ CString CDeasm::DeasmInstr(const CContext& ctx, DeasmFmt flags, INT32& ptr)
 			mode = A_IMM2;
 		else if (cmd==0xA0 && !ctx.xy16)
 			mode = A_IMM2;
+		else if (cmd==0x02)  // COP		*** Fix 1.4.1.0
+			mode = A_IMM;
+		else if (cmd==0xC2)  // REP
+			mode = A_IMM;
+		else if (cmd==0xE2)  // SEP
+			mode = A_IMM;
 		else if (mode==2 && !ctx.mem16)
 			mode = A_IMM2;
 	}

@@ -2714,7 +2714,13 @@ CAsm6502::Stat CAsm6502::assemble_line()	// interpretacja wiersza
 						label = *ident.GetString();	// remembering the identifier
 					}
 					CIdent macro;
-					if (!macro_name.lookup(label, macro))	// if the label is not in the array
+					// fix for macro case insensitive error
+					CString tmp;
+					const CString &ident= case_insensitive ? tmp : label;
+					if (case_insensitive)
+						tmp=label, tmp.MakeLower();
+
+					if (!macro_name.lookup(ident, macro))	// if the label is not in the array
 						return ERR_UNKNOWN_INSTR;
 					ASSERT(macros.GetSize() > macro.val && macro.val >= 0);
 					CMacroDef* pMacro= &macros[macro.val];
@@ -3913,7 +3919,6 @@ CAsm6502::Stat CAsm6502::def_macro_name(const CString &id, CIdent &inf)
 	const CString &ident= case_insensitive ? tmp : id;
 	if (case_insensitive)
 		tmp=id, tmp.MakeLower();
-
 	if (!macro_name.replace(ident,inf))
 		return err_ident=ident, ERR_LABEL_REDEF;	// nazwa ju¿ zdefiniowana
 
