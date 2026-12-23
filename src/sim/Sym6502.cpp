@@ -874,16 +874,31 @@ void CSym6502::PerformCommandInner()
             {
                 // Decimal addition
                 acc = (acc8 & 0x0F) + (arg8 & 0x0F) + (m_ctx.carry ? 1 : 0);
-                if ((acc & 0xFF) > 9) acc += 0x06;
-                if (acc > 0x1F) acc = 0x10 + (acc & 0x0F);
-                acc += (acc & 0x0F) + (arg8 & 0xF0);
-                overflow = ((acc8 & 0x80) == (arg8 & 0x80)) && (acc & 0x80) != (acc8 & 0x80);
-                if ((acc & 0xff0) > 0x190) overflow = false;
-                if ((acc & 0xFF0) > 0x9f) acc += 0x60;
 
-                m_ctx.a = acc;
+                if ((acc & 0xFF) > 9)
+                    acc += 0x06;
+
+                if (acc > 0x1F)
+                    acc = 0x10 + (acc & 0x0F);
+
+                acc += (acc8 & 0xF0) + (arg8 & 0xF0);
+
+                //overflow = ((acc8 & 0x80) == (arg8 & 0x80)) && (acc & 0x80) != (acc8 & 0x80);
+
+                if (((acc8 & 0x80) == (arg8 & 0x80)) && (acc & 0x80) != (acc8 & 0x80))
+                    overflow = true;
+                else
+                    overflow = false;
+
+                if ((acc & 0xff0) > 0x190)
+                    overflow = false;
+
+                if ((acc & 0xFF0) > 0x9f)
+                    acc += 0x60;
+
+                m_ctx.a = acc & 0xFF;
                 m_ctx.overflow = overflow;
-                m_ctx.carry = acc > 255;
+                m_ctx.carry = acc > 0xFF;
                 m_ctx.negative = (acc & 0x80) != 0;
                 m_ctx.zero = (acc & 0xff) == 0;
 
@@ -1159,24 +1174,27 @@ void CSym6502::PerformCommandInner()
             if (m_vCodeToMode[instruction] == CAsm::A_ACC) // Accumulator operation
             {
                 inc_prog_counter(); // bypass the command
-                acc = m_ctx.a;
 
-                carry = acc & 0x80;
-                acc <<= 1;
-                zero = acc == 0;
-                negative = acc & 0x80;
+                acc8 = m_ctx.a;
+                acc = acc8 << 1;
+
+                carry = acc8 & 0x80;
+
+                zero = (acc & 0xFF) == 0;
+                negative = (acc & 0x80) != 0;
 
                 m_ctx.a = acc;
             }
             else
             {
                 addr = get_argument_address(s_bWriteProtectArea);
-                acc = m_ctx.GetByte(addr);
+                arg8 = m_ctx.GetByte(addr);
+                acc = arg8 << 1;
 
-                carry = acc & 0x80;
-                acc <<= 1;
+                carry = (arg8 & 0x80) != 0;
+
                 zero = (acc & 0xFF) == 0;
-                negative = acc & 0x80;
+                negative = (acc & 0x80) != 0;
 
                 m_ctx.SetByte(addr, acc & 0xFF);
             }
@@ -1271,7 +1289,6 @@ void CSym6502::PerformCommandInner()
                 zero = !!((acc & 0xffff) == 0);
                 negative = !!(acc & 0x8000);
                 m_ctx.SetWord(addr, acc);
-                ++addr;
                 m_ctx.uCycles += 2; // add 2 cycles for 16 bit operations
             }
         }
@@ -1280,38 +1297,27 @@ void CSym6502::PerformCommandInner()
             if (m_vCodeToMode[instruction] == CAsm::A_ACC) // Accumulator operation
             {
                 inc_prog_counter(); // bypass the command
-                acc = m_ctx.a;
 
-                carry = acc & 0x80;
-                acc <<= 1;
+                acc = (m_ctx.a << 1) | (m_ctx.carry ? 1 : 0);
 
-                if (m_ctx.carry)
-                    acc |= 1;
-                else
-                    acc &= ~1;
+                carry = (m_ctx.a & 0x80);
 
-                carry = acc > 0xFF;
-                zero = acc == 0;
-                negative = acc & 0x80;
+                zero = (acc & 0xFF) == 0;
+                negative = (acc & 0x80) != 0;
 
-                m_ctx.a = acc;
+                m_ctx.a = acc & 0xFF;
             }
             else
             {
                 addr = get_argument_address(s_bWriteProtectArea);
-                acc = m_ctx.GetByte(addr);
 
-                carry = acc & 0x80;
-                acc <<= 1;
+                arg8 = m_ctx.GetByte(addr);
+                acc = (arg8 << 1) | (m_ctx.carry ? 1 : 0);
 
-                if (m_ctx.carry)
-                    acc |= 1;
-                else
-                    acc &= ~1;
+                carry = (acc & 0x0100) != 0;
 
-                carry = acc > 0xFF;
-                zero = acc == 0;
-                negative = acc & 0x80;
+                zero = (acc & 0xFF) == 0;
+                negative = (acc & 0x80) != 0;
 
                 m_ctx.SetByte(addr, acc);
             }
@@ -1980,8 +1986,10 @@ void CSym6502::PerformCommandInner()
             m_ctx.PushWord(m_ctx.PC());
             m_ctx.break_bit = true;
             m_ctx.PushByte(m_ctx.GetStatus() | CContext::RESERVED);
+
             if (Processor() != ProcessorType::M6502)
                 m_ctx.decimal = false;
+
             m_ctx.PC(get_irq_addr());
         }
 
