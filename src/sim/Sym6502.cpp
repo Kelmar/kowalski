@@ -31,6 +31,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "6502View.h"
 #include "6502Doc.h"
 
+using namespace std::placeholders;
+
 /*=======================================================================*/
 
 bool waiFlag = false;
@@ -2572,6 +2574,37 @@ void CSym6502::skip_cmd() // Skip the current statement
 
 //=============================================================================
 
+void CSym6502::ThreadStart(std::function<void(std::stop_token)> fn)
+{
+    ASSERT(CurrentStatus != CSym6502::Status::FINISH);
+
+    if (running)
+    {
+        ASSERT(false);
+        return;
+    }
+
+    stop_prog = false;
+    running = true;
+    CurrentStatus = CSym6502::Status::RUN;
+
+    try
+    {
+        m_thread = std::jthread(fn);
+    }
+    catch (...)
+    {
+        running = false;
+
+        if (CurrentStatus == CSym6502::Status::RUN)
+            CurrentStatus = CSym6502::Status::STOP;
+
+        throw; // Let UI figure out how to report this error.
+    }
+}
+
+//=============================================================================
+
 void CSym6502::StepInto()
 {
     ASSERT(CurrentStatus != CSym6502::Status::FINISH);
@@ -2586,57 +2619,39 @@ void CSym6502::StepInto()
 
     stop_prog = false;
     running = true;
-    PerformCommand();
-    running = false;
+    CurrentStatus = CSym6502::Status::RUN;
+
+    try
+    {
+        PerformCommand();
+
+        running = false;
+
+        if (CurrentStatus == CSym6502::Status::RUN)
+            CurrentStatus = CSym6502::Status::STOP;
+    }
+    catch (...)
+    {
+        throw; // Let UI figure out how to report this error.
+    }
 }
 
 //-----------------------------------------------------------------------------
 
 void CSym6502::StepOver()
 {
-    ASSERT(CurrentStatus != CSym6502::Status::FINISH);
-
-    if (running)
-    {
-        ASSERT(false);
-        return;
-    }
-
-    stop_prog = false;
-    running = true;
-    CurrentStatus = CSym6502::Status::RUN;
-
-#if REWRITE_TO_WX_WIDGET
-    CWinThread *thread = AfxBeginThread(CSym6502::start_step_over_thread, this, SIM_THREAD_PRIORITY, 0, CREATE_SUSPENDED);
-    if (thread == NULL)
-    {
-        running = false;
-        AfxMessageBox(IDS_ERR_SYM_THREAD);
-    }
-    else
-    {
-        hThread = (HANDLE)*thread;
-        ResetPointer();
-        thread->ResumeThread();
-}
-#endif
+    ThreadStart(std::bind(&CSym6502::StepOverThread, this, _1));
 }
 
-UINT CSym6502::start_step_over_thread(void *ptr)
+void CSym6502::StepOverThread(std::stop_token stopToken)
 {
-    UNUSED(ptr);
+    step_over(stopToken);
+    running = false;
 
-#if REWRITE_TO_WX_WIDGET
-    CSym6502 *pSym = (CSym6502 *)ptr;
-    pSym->fin_stat = pSym->step_over();
-    pSym->running = false;
-    wxGetApp()->GetMainWnd()->PostMessage(WM_USER + 9998, pSym->fin_stat, 0);
-#endif
-
-    return 0;
+    //wxGetApp()->GetMainWnd()->PostMessage(WM_USER + 9998, pSym->fin_stat, 0);
 }
 
-void CSym6502::step_over()
+void CSym6502::step_over(std::stop_token stopToken)
 {
     uint32_t addr = m_ctx.GetProgramAddress();
     uint16_t stack = 0;
@@ -2663,7 +2678,7 @@ void CSym6502::step_over()
 
         for (;;)
         {
-            perform_step();
+            perform_step(stopToken);
 
             if (!CanContinue())
                 return;
@@ -2686,47 +2701,18 @@ void CSym6502::step_over()
 
 void CSym6502::RunTillRet()
 {
-    ASSERT(IsFinished());
-
-    if (running)
-    {
-        ASSERT(false);
-        return;
-    }
-
-    stop_prog = false;
-
-#if REWRITE_TO_WX_WIDGET
-    CWinThread *thread = AfxBeginThread(CSym6502::start_run_till_ret_thread, this, SIM_THREAD_PRIORITY, 0, CREATE_SUSPENDED);
-    if (thread == NULL)
-    {
-        running = false;
-        AfxMessageBox(IDS_ERR_SYM_THREAD);
-    }
-    else
-    {
-        hThread = (HANDLE)*thread;
-        ResetPointer();
-        thread->ResumeThread();
-    }
-#endif
- }
-
-UINT CSym6502::start_run_till_ret_thread(void *ptr)
-{
-    UNUSED(ptr);
-
-#if REWRITE_TO_WX_WIDGET
-    CSym6502 *pSym = (CSym6502 *)ptr;
-    pSym->fin_stat = pSym->run_till_ret();
-    pSym->running = false;
-    wxGetApp()->GetMainWnd()->PostMessage(WM_USER + 9998, pSym->fin_stat, 0);
-#endif
-
-    return 0;
+    ThreadStart(std::bind(&CSym6502::StepOutThread, this, _1));
 }
 
-void CSym6502::run_till_ret()
+void CSym6502::StepOutThread(std::stop_token stopToken)
+{
+    run_till_ret(stopToken);
+    running = false;
+
+    //wxGetApp()->GetMainWnd()->PostMessage(WM_USER + 9998, pSym->fin_stat, 0);
+}
+
+void CSym6502::run_till_ret(std::stop_token stopToken)
 {
     set_translation_tables();
 
@@ -2737,7 +2723,7 @@ void CSym6502::run_till_ret()
 
     for (;;)
     {
-        perform_step();
+        perform_step(stopToken);
 
         if (!CanContinue())
             return;
@@ -2754,26 +2740,7 @@ void CSym6502::run_till_ret()
 
 void CSym6502::Run()
 {
-    ASSERT(!IsFinished());
-
-    if (running)
-    {
-        ASSERT(false);
-        return;
-    }
-
-    ResetPointer(); // TODO: Move to UI/Thread?
-    // More to the point, let the thread signal the start of the run, and let the UI update on that signal.
-
-    try
-    {
-        m_thread = std::jthread([this] (std::stop_token stopToken) { RunThread(stopToken); });
-    }
-    catch (...)
-    {
-        running = false;
-        throw; // Let UI figure out how to report this error.
-    }
+    ThreadStart(std::bind(&CSym6502::RunThread, this, _1));
 }
 
 /*=======================================================================*/
@@ -2798,9 +2765,9 @@ void CSym6502::RunThread(std::stop_token stopToken)
 
 /*=======================================================================*/
 
-void CSym6502::perform_step()
+void CSym6502::perform_step(std::stop_token stopToken)
 {
-    if (stop_prog) // stop executing?
+    if (stop_prog || stopToken.stop_requested()) // stop executing?
     {
         CurrentStatus = CSym6502::Status::STOP;
         return;
@@ -2850,13 +2817,7 @@ void CSym6502::run(std::stop_token stopToken)
 
     for (;;)
     {
-        if (stopToken.stop_requested())
-        {
-            CurrentStatus = CSym6502::Status::STOP;
-            return;
-        }
-
-        perform_step();
+        perform_step(stopToken);
 
         if (!CanContinue())
         {

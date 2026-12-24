@@ -257,6 +257,7 @@ void SimulatorController::BindEvents()
 
     // Simulator menu handlers
     Bind(wxEVT_MENU, &SimulatorController::OnAssemble, this, evID_ASSEMBLE);
+    Bind(wxEVT_MENU, &SimulatorController::OnDebug, this, evID_DEBUG);
     Bind(wxEVT_MENU, &SimulatorController::OnRun, this, evID_RUN);
     Bind(wxEVT_MENU, &SimulatorController::OnRestart, this, evID_RESTART);
     Bind(wxEVT_MENU, &SimulatorController::OnStop, this, evID_STOP);
@@ -298,6 +299,9 @@ void SimulatorController::BuildMenu(wxMenuBar *menuBar)
     wxMenu *menu = new wxMenu();
 
     menu->Append(evID_ASSEMBLE, _("Assemble\tF7"));
+    menu->AppendSeparator();
+
+    menu->Append(evID_DEBUG, _("Debug\tF6"));
 
     menu->AppendSeparator();
     menu->Append(evID_RUN, _("Run\tF5"));
@@ -306,10 +310,10 @@ void SimulatorController::BuildMenu(wxMenuBar *menuBar)
     menu->Append(evID_BREAK, _("Break\tCtrl+Break"));
 
     menu->AppendSeparator();
-    menu->Append(evID_STEP_INTO, _("Step Into"));
-    menu->Append(evID_STEP_OVER, _("Step Over"));
-    menu->Append(evID_STEP_OUT, _("Run Till Return"));
-    menu->Append(evID_RUN_TO, _("Run to Cursor"));
+    menu->Append(evID_STEP_INTO, _("Step Into\tF11"));
+    menu->Append(evID_STEP_OVER, _("Step Over\tF10"));
+    menu->Append(evID_STEP_OUT, _("Run Till Return\tCtrl+F11"));
+    menu->Append(evID_RUN_TO, _("Run to Cursor\tCtrl+F10"));
 
     /*
     auto intMenu = new wxMenu();
@@ -419,6 +423,28 @@ void SimulatorController::Assemble()
         delete m_asmThread;
         m_asmThread = nullptr;
         return;
+    }
+}
+
+/*=======================================================================*/
+
+void SimulatorController::Debug()
+{
+    DebugState state = CurrentState();
+
+    switch (state)
+    {
+    case DebugState::Running:
+        return; // Shouldn't happen, don't do anything just incase!
+
+    case DebugState::Unloaded:
+    case DebugState::Finished:
+        StartDebug();
+        break;
+
+    case DebugState::NotStarted:
+    case DebugState::Stopped:
+        break; // Continue where we left off.
     }
 }
 
@@ -672,6 +698,7 @@ void SimulatorController::OnViewRegisters(wxCommandEvent &)
     if (!m_regView)
         m_regView = new RegisterView(wxGetApp().mainFrame());
 
+    m_regView->UpdateStatus();
     m_regView->Show();
 }
 
@@ -680,6 +707,13 @@ void SimulatorController::OnViewRegisters(wxCommandEvent &)
 void SimulatorController::OnAssemble(wxCommandEvent &)
 {
     Assemble();
+}
+
+/*=======================================================================*/
+
+void SimulatorController::OnDebug(wxCommandEvent &)
+{
+    Debug();
 }
 
 /*=======================================================================*/

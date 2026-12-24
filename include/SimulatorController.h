@@ -140,6 +140,7 @@ public: // Commands
 
     void Assemble();
 
+    void Debug();
     void Run();
     void RunToAddress(sim_addr_t address);
     void Restart();
@@ -162,6 +163,7 @@ private:
 
     // Simulator Menu handlers
     void OnAssemble(wxCommandEvent &);
+    void OnDebug(wxCommandEvent &);
     void OnRun(wxCommandEvent &);
     void OnRunToCursor(wxCommandEvent &);
     void OnRestart(wxCommandEvent &);

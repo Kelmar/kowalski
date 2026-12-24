@@ -62,6 +62,7 @@ public:
         ILL_WRITE           // Protected area writing attempt detected
     };
 
+public:
     enum class Vector
     {
         IRQ   = 0,
@@ -106,11 +107,11 @@ private:
     int m_nInterruptTrigger;
 
     void skip_cmd(); // Skip the current statement
-    void step_over();
-    void run_till_ret();
+    void step_over(std::stop_token stopToken);
+    void run_till_ret(std::stop_token stopToken);
 
     void run(std::stop_token stopToken);
-    void perform_step();
+    void perform_step(std::stop_token stopToken);
 
     void interrupt(int& nInterrupt);    // interrupt requested: load pc
 
@@ -133,11 +134,11 @@ private:
         return m_ctx.GetLWord(zp);
     }
 
-    static UINT start_step_over_thread(void *ptr);
+    void ThreadStart(std::function<void(std::stop_token)> fn);
 
+    void StepOverThread(std::stop_token stopToken);
+    void StepOutThread(std::stop_token stopToken);
     void RunThread(std::stop_token stopToken);
-
-    static UINT start_run_till_ret_thread(void *ptr);
 
     std::jthread m_thread;
 

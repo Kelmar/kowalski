@@ -87,7 +87,7 @@ bool C6502App::OnInit()
     wxDocManager *docManager = new wxDocManager();
 
     new wxDocTemplate(docManager,
-        "Assembly", "*.s;*.asm", "", "s;asm ",
+        "Assembly", "*.asm;*.s", "", "asm;s",
         "Assembly Source", "Assembly View",
         CLASSINFO(CSrc6502Doc), CLASSINFO(CSrc6502View));
 

@@ -42,8 +42,10 @@ private:
     wxTextCtrl* m_pEdit;
 
 private:
-    void InitControlls();
+    void InitControls();
     void BindEvents();
+
+    void OnAEdit(wxFocusEvent &);
 
 public:
     RegisterView(wxWindow *parent);

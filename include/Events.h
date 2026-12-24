@@ -72,6 +72,7 @@ wxDECLARE_EVENT(evID_SHOW_TEST, wxCommandEvent);
 
 // Simulator menu events
 wxDECLARE_EVENT(evID_ASSEMBLE, wxCommandEvent);
+wxDECLARE_EVENT(evID_DEBUG, wxCommandEvent);
 wxDECLARE_EVENT(evID_RUN, wxCommandEvent);
 wxDECLARE_EVENT(evID_STOP, wxCommandEvent);
 wxDECLARE_EVENT(evID_RESTART, wxCommandEvent);

@@ -45,7 +45,7 @@ RegisterView::RegisterView(wxWindow *parent)
     if (!wxXmlResource::Get()->LoadFrame(this, parent, "Reg6502Frame"))
         throw ResourceError();
 
-    InitControlls();
+    InitControls();
 
     auto winColor = wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW);
     SetBackgroundColour(winColor);
@@ -57,7 +57,7 @@ RegisterView::RegisterView(wxWindow *parent)
 
 /*=======================================================================*/
 
-void RegisterView::InitControlls()
+void RegisterView::InitControls()
 {
     WX_BIND_CHILD(m_instDisplay);
     WX_BIND_CHILD(m_instAlert);
@@ -76,13 +76,36 @@ void RegisterView::InitControlls()
 void RegisterView::BindEvents()
 {
     Bind(wxEVT_CLOSE_WINDOW, &RegisterView::OnClose, this);
+    
+    m_aEdit->Bind(wxEVT_KILL_FOCUS, &RegisterView::OnAEdit, this);
+}
+
+/*=======================================================================*/
+
+void RegisterView::OnAEdit(wxFocusEvent &e)
+{
+    e.Skip();
+
+    auto simulator = wxGetApp().simulatorController().Simulator();
+
+    if (!simulator)
+        return;
+
+    CContext &context = simulator->GetContext();
+
+    std::string val = m_aEdit->GetValue().ToStdString();
+    uint32_t res;
+    NumberFormat status = NumberFormats::FromString(val, _Out_ res);
+
+    if (status != NumberFormat::Error)
+        context.a = res;
 }
 
 /*=======================================================================*/
 
 void RegisterView::UpdateStatus()
 {
-    // TODO: Going to redo this, going to add a perpective manager.
+    // TODO: Going to redo this, going to add a perspective manager.
 
     DebugState state = wxGetApp().simulatorController().CurrentState();
 
@@ -115,9 +138,12 @@ void RegisterView::UpdateStatus()
 
     CContext &context = simulator->GetContext();
 
-    m_aEdit->SetValue(fmt::format("${0:02X}", context.a));
-    m_xEdit->SetValue(fmt::format("${0:02X}", context.x));
-    m_yEdit->SetValue(fmt::format("${0:02X}", context.y));
+    m_aEdit->ChangeValue(fmt::format("${0:02X}", context.a));
+    m_xEdit->ChangeValue(fmt::format("${0:02X}", context.x));
+    m_yEdit->ChangeValue(fmt::format("${0:02X}", context.y));
+    m_spEdit->ChangeValue(fmt::format("${0:02X}", context.StackPointer()));
+    m_pcEdit->ChangeValue(fmt::format("${0:04X}", context.PC()));
+    m_pEdit->ChangeValue(fmt::format("${0:02X}", context.GetStatus()));
 }
 
 /*=======================================================================*/
