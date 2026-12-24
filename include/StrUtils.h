@@ -34,6 +34,8 @@
 #include <cctype>
 #include <stdexcept>
 
+#include "fmt/format.h"
+
 /*=======================================================================*/
 /**
  * @brief Namespace containing character functions.

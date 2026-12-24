@@ -55,7 +55,7 @@ SET (FETCHCONTENT_QUIET FALSE)
 
 FetchContent_Declare(fmt
     GIT_REPOSITORY https://github.com/fmtlib/fmt.git
-    GIT_TAG 12.1.0
+    GIT_TAG 12.2.1
     GIT_SHALLOW ON
 )
 
@@ -70,7 +70,7 @@ if (WIN32)
 
   FetchContent_Declare(wxWidgets
       GIT_REPOSITORY https://github.com/wxWidgets/wxWidgets.git
-      GIT_TAG v3.3.1
+      GIT_TAG v3.4.0
       GIT_SHALLOW ON
       OVERRIDE_FIND_PACKAGE
   )
